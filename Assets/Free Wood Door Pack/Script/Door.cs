@@ -1,6 +1,4 @@
-﻿using System.Collections;
-using System.Collections.Generic;
-using UnityEngine;
+﻿using UnityEngine;
 
 namespace DoorScript
 {
@@ -10,47 +8,61 @@ namespace DoorScript
     {
         public bool open;
         public float smooth = 1.0f;
-        float DoorOpenAngle = -90.0f;
-        float DoorCloseAngle = 0.0f;
+
+        [Header("Door Angles")]
+        [SerializeField] private float doorOpenAngle = 90.0f;
+        [SerializeField] private float doorCloseAngle = 0.0f;
+
         public AudioSource asource;
         public AudioClip openDoor, closeDoor;
 
         [Header("The Hinge Pivot")]
         [SerializeField] private Transform hingeParent; // Drag the parent DoorHinge here (or leave empty to auto-use parent)
 
-        void Start () 
+        private float initialYRotation;
+
+        void Start()
         {
             asource = GetComponent<AudioSource>();
-            
-            // If you forgot to assign it, automatically use the parent object as the hinge
+
             if (hingeParent == null)
             {
                 hingeParent = transform.parent;
             }
+
+            if (hingeParent != null)
+            {
+                initialYRotation = hingeParent.localEulerAngles.y;
+            }
         }
-        
-        void Update () 
+
+        void Update()
         {
             if (hingeParent == null) return;
 
-            // Rotates the Hinge Parent instead of the mesh itself
-            if (open)
-            {
-                var target = Quaternion.Euler (0, DoorOpenAngle, 0);
-                hingeParent.localRotation = Quaternion.Slerp(hingeParent.localRotation, target, Time.deltaTime * 5 * smooth);
-            }
-            else
-            {
-                var target1 = Quaternion.Euler (0, DoorCloseAngle, 0);
-                hingeParent.localRotation = Quaternion.Slerp(hingeParent.localRotation, target1, Time.deltaTime * 5 * smooth);
-            }  
+            float targetAngle = open
+                ? initialYRotation + doorOpenAngle
+                : initialYRotation + doorCloseAngle;
+
+            Quaternion targetRotation = Quaternion.Euler(0f, targetAngle, 0f);
+            hingeParent.localRotation = Quaternion.Slerp(
+                hingeParent.localRotation,
+                targetRotation,
+                Time.deltaTime * 5f * smooth
+            );
         }
 
         public void OpenDoor()
         {
             open = !open;
-            asource.clip = open ? openDoor : closeDoor;
-            asource.Play();
+            if (asource != null)
+            {
+                AudioClip clipToPlay = open ? openDoor : closeDoor;
+                if (clipToPlay != null)
+                {
+                    asource.PlayOneShot(clipToPlay);
+                }
+            }
         }
 
         public void interact()
