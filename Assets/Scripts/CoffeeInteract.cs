@@ -4,6 +4,8 @@ public class CoffeeInteract : MonoBehaviour, IInteractable
 {
     [Header("Coffee Settings")]
     [SerializeField] private int maxSips = 3;
+    [SerializeField] private float followSpeed = 15f;
+    [SerializeField] private KeyCode dropKey = KeyCode.Q;
 
     [Header("Coffee Effects")]
     [SerializeField] private float fatigueReductionPerSip = 25f;
@@ -12,18 +14,24 @@ public class CoffeeInteract : MonoBehaviour, IInteractable
     private PlayerFatigue playerFatigue;
     private int currentSips;
     private Rigidbody rb;
+    private Collider col;
     private bool isHeld = false;
     private Transform holdPoint;
 
-    void Start()
+    public int CurrentSips => currentSips;
+    public int MaxSips => maxSips;
+    public bool IsFull => currentSips >= maxSips;
+
+    void Awake()
     {
         rb = GetComponent<Rigidbody>();
+        col = GetComponent<Collider>();
         currentSips = maxSips;
+    }
 
-        // 1. Create the 'player' variable first
+    void Start()
+    {
         GameObject player = GameObject.FindWithTag("Player");
-
-        // 2. Then check if it exists and grab PlayerFatigue
         if (player != null)
         {
             playerFatigue = player.GetComponent<PlayerFatigue>();
@@ -32,16 +40,16 @@ public class CoffeeInteract : MonoBehaviour, IInteractable
 
     void Update()
     {
-        if (isHeld && holdPoint != null)
+        if (!isHeld) return;
+
+        if (holdPoint != null)
         {
-            // Smoothly brings the interactable object towards user
-            transform.position = Vector3.Lerp(transform.position, holdPoint.position, Time.deltaTime * 15f);
-            transform.rotation = Quaternion.Lerp(transform.rotation, holdPoint.rotation, Time.deltaTime * 15f);
-
-            if (Input.GetKeyDown(KeyCode.Q)) Drop();
-
-            if (Input.GetMouseButtonDown(0)) Drink();
+            transform.position = Vector3.Lerp(transform.position, holdPoint.position, Time.deltaTime * followSpeed);
+            transform.rotation = Quaternion.Lerp(transform.rotation, holdPoint.rotation, Time.deltaTime * followSpeed);
         }
+
+        if (Input.GetKeyDown(dropKey)) Drop();
+        if (Input.GetMouseButtonDown(0)) Drink();
     }
 
     void Drink()
@@ -50,24 +58,18 @@ public class CoffeeInteract : MonoBehaviour, IInteractable
         {
             currentSips--;
 
-            // Actually reduce fatigue and start protection timer
             if (playerFatigue != null)
             {
                 playerFatigue.ApplyCoffeeEffect(fatigueReductionPerSip, protectionSecondsPerSip);
             }
 
-            if (currentSips <= 0)
-            {
-                Debug.Log("Coffee mug empty");
-            }
-            else
-            {
-                Debug.Log($"Fatigue Restored! Sips remaining: {currentSips}");
-            }
+            Debug.Log(currentSips <= 0
+                ? "Coffee mug empty. Refill at the machine or drop with Q."
+                : $"Fatigue restored. Sips remaining: {currentSips}/{maxSips}");
         }
         else
         {
-            Debug.Log("Mug is already empty. Press Q to drop it");
+            Debug.Log("Mug is empty. Refill at the machine or press Q to drop.");
         }
     }
 
@@ -78,45 +80,52 @@ public class CoffeeInteract : MonoBehaviour, IInteractable
 
     void Pickup()
     {
-        // Used for finding gameobject with holdpoint to grab its transform (position and rotation)
         GameObject holdObj = GameObject.FindWithTag("HoldPoint");
-        if (holdObj != null) holdPoint = holdObj.transform;
-        else
+        if (holdObj == null)
         {
-            Debug.Log("Create Gameobject tagged 'HoldPoint' on your camera!");
+            Debug.LogWarning("Create a GameObject tagged 'HoldPoint' on your camera.");
             return;
         }
 
+        // Enforce single-hand friction across clues and mugs
+        if (holdObj.transform.childCount > 0)
+        {
+            Debug.Log("HoldPoint is already occupied. Drop your current item first (Q).");
+            return;
+        }
+
+        holdPoint = holdObj.transform;
+        transform.SetParent(holdPoint);
         isHeld = true;
-        // This line disables physics for object
-        rb.isKinematic = true;
-        GetComponent<Collider>().enabled = false;
+
+        if (rb != null) rb.isKinematic = true;
+        if (col != null) col.enabled = false;
     }
 
-    void Drop()
+    public void Drop()
     {
+        if (!isHeld) return;
+
         isHeld = false;
+        transform.SetParent(null);
         holdPoint = null;
 
-        // Re-enables physics to drop on floor
-        rb.isKinematic = false;
-        GetComponent<Collider>().enabled = true;
+        if (rb != null) rb.isKinematic = false;
+        if (col != null) col.enabled = true;
     }
 
-    public bool IsHeld()
-    {
-        return isHeld;
-    }
+    public bool IsHeld() => isHeld;
 
     public bool Refill()
     {
-        if(currentSips < maxSips)
+        if (currentSips < maxSips)
         {
-                currentSips = maxSips;
-                Debug.Log($"Coffee refilled! Sips: {currentSips}/{maxSips}");
-                return true;   
+            currentSips = maxSips;
+            Debug.Log($"Coffee refilled! Sips: {currentSips}/{maxSips}");
+            return true;
         }
-        Debug.Log("Coffee mug is already full");
+
+        Debug.Log("Coffee mug is already full.");
         return false;
     }
 

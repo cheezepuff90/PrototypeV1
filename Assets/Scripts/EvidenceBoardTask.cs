@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 public class EvidenceBoardTask : MonoBehaviour, IInteractable
@@ -9,10 +10,13 @@ public class EvidenceBoardTask : MonoBehaviour, IInteractable
 
     [Header("Vulnerability & Stance")]
     [SerializeField] private Transform playerTransform;
-    [SerializeField] private MonoBehaviour playerMovementScript;
+    [SerializeField] private MonoBehaviour playerMovementCC;
     [SerializeField] private float vulnerabilityHeightOffset = -0.35f;
     [SerializeField] private KeyCode exitKey = KeyCode.Escape;
     [SerializeField] private KeyCode altExitKey = KeyCode.Q;
+
+    public event Action OnPuzzleCompleted;
+    public bool PuzzleSolved => puzzleSolved;
 
     private int cluesPinned = 0;
     private float currentProgress = 0f;
@@ -94,9 +98,9 @@ public class EvidenceBoardTask : MonoBehaviour, IInteractable
     {
         isWorkingOnBoard = true;
 
-        if (playerMovementScript != null)
+        if (playerMovementCC != null)
         {
-            playerMovementScript.enabled = false;
+            playerMovementCC.enabled = false;
         }
 
         if (playerTransform != null)
@@ -118,9 +122,9 @@ public class EvidenceBoardTask : MonoBehaviour, IInteractable
             playerTransform.position -= new Vector3(0f, vulnerabilityHeightOffset, 0f);
         }
 
-        if (playerMovementScript != null)
+        if (playerMovementCC != null)
         {
-            playerMovementScript.enabled = true;
+            playerMovementCC.enabled = true;
         }
 
         Debug.Log($"Stepped back from Evidence Board. Progress retained: {Mathf.Round(currentProgress)}%.");
@@ -130,6 +134,7 @@ public class EvidenceBoardTask : MonoBehaviour, IInteractable
     {
         puzzleSolved = true;
         ExitBoard();
+        OnPuzzleCompleted?.Invoke();
         Debug.Log("ESCAPE CLUES COMPLETE: The exit code/key location is revealed!");
     }
 
