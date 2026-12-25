@@ -48,7 +48,7 @@ public class CoffeeInteract : MonoBehaviour, IInteractable
             transform.rotation = Quaternion.Lerp(transform.rotation, holdPoint.rotation, Time.deltaTime * followSpeed);
         }
 
-        if (Input.GetKeyDown(dropKey)) Drop();
+        if (Input.GetKeyDown(dropKey) && !EvidenceBoardTask.ShouldSuppressDrop) Drop();
         if (Input.GetMouseButtonDown(0)) Drink();
     }
 

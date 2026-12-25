@@ -1,9 +1,12 @@
+using System;
 using UnityEngine;
 using UnityEngine.AI;
 
 [RequireComponent(typeof(NavMeshAgent))]
 public class EnemyStalker : MonoBehaviour
 {
+    public event Action OnPlayerCaught;
+
     [Header("References")]
     [SerializeField] private Transform playerTransform;
     [SerializeField] private PlayerFatigue playerFatigue;
@@ -18,6 +21,7 @@ public class EnemyStalker : MonoBehaviour
     private bool hasWarned = false;
     private bool hasBreached = false;
     private bool hasCaughtPlayer = false;
+    private bool hasStopped = false;
 
     void Start()
     {
@@ -41,15 +45,18 @@ public class EnemyStalker : MonoBehaviour
 
     void Update()
     {
-        if (hasCaughtPlayer || playerFatigue == null || playerTransform == null) return;
+        if (hasCaughtPlayer || hasStopped || playerFatigue == null || playerTransform == null) return;
 
         // 1. Warning phase outside the door (can still be prevented with coffee)
         if (!hasBreached)
         {
             if (playerFatigue.currentFatigue >= warningFatigue && !hasWarned)
             {
-                hasWarned = true;
-                Debug.Log("WARNING: You hear footsteps and knocking in the hallway...");
+                if (!CoffeeMachine.IsBrewingNoiseActive)
+                {
+                    hasWarned = true;
+                    Debug.Log("WARNING: You hear footsteps and knocking in the hallway...");
+                }
             }
             else if (playerFatigue.currentFatigue < warningFatigue)
             {
@@ -87,5 +94,16 @@ public class EnemyStalker : MonoBehaviour
         Debug.Log("GAME OVER: Caught by the intruder!");
         // Disable agent so it stops pushing the player
         agent.isStopped = true;
+        OnPlayerCaught?.Invoke();
+    }
+
+    public void StopStalker()
+    {
+        hasStopped = true;
+        if (agent != null && agent.isOnNavMesh)
+        {
+            agent.isStopped = true;
+            agent.ResetPath();
+        }
     }
 }

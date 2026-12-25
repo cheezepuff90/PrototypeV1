@@ -38,7 +38,7 @@ public class CluePickup : MonoBehaviour, IInteractable
             transform.rotation = Quaternion.Lerp(transform.rotation, holdPoint.rotation, Time.deltaTime * followSpeed);
         }
 
-        if (Input.GetKeyDown(dropKey))
+        if (Input.GetKeyDown(dropKey) && !EvidenceBoardTask.ShouldSuppressDrop)
         {
             Drop();
         }

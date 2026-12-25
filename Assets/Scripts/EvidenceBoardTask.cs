@@ -11,17 +11,30 @@ public class EvidenceBoardTask : MonoBehaviour, IInteractable
     [Header("Vulnerability & Stance")]
     [SerializeField] private Transform playerTransform;
     [SerializeField] private MonoBehaviour playerMovementCC;
+    [SerializeField] private PlayerFatigue playerFatigue;
     [SerializeField] private float vulnerabilityHeightOffset = -0.35f;
     [SerializeField] private KeyCode exitKey = KeyCode.Escape;
     [SerializeField] private KeyCode altExitKey = KeyCode.Q;
 
     public event Action OnPuzzleCompleted;
     public bool PuzzleSolved => puzzleSolved;
+    public static bool ShouldSuppressDrop => isAnyPlayerAtBoard || Time.frameCount == lastBoardExitFrame;
+
+    private static bool isAnyPlayerAtBoard = false;
+    private static int lastBoardExitFrame = -1;
 
     private int cluesPinned = 0;
     private float currentProgress = 0f;
     private bool isWorkingOnBoard = false;
     private bool puzzleSolved = false;
+
+    void Awake()
+    {
+        if (playerFatigue == null && playerMovementCC != null)
+        {
+            playerFatigue = playerMovementCC.GetComponent<PlayerFatigue>();
+        }
+    }
 
     void Update()
     {
@@ -97,6 +110,12 @@ public class EvidenceBoardTask : MonoBehaviour, IInteractable
     private void EnterBoard()
     {
         isWorkingOnBoard = true;
+        isAnyPlayerAtBoard = true;
+
+        if (playerFatigue != null)
+        {
+            playerFatigue.isWorking = true;
+        }
 
         if (playerMovementCC != null)
         {
@@ -116,6 +135,13 @@ public class EvidenceBoardTask : MonoBehaviour, IInteractable
         if (!isWorkingOnBoard) return;
 
         isWorkingOnBoard = false;
+        isAnyPlayerAtBoard = false;
+        lastBoardExitFrame = Time.frameCount;
+
+        if (playerFatigue != null)
+        {
+            playerFatigue.isWorking = false;
+        }
 
         if (playerTransform != null)
         {

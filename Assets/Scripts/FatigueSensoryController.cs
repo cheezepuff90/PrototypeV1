@@ -97,6 +97,7 @@ public class FatigueSensoryController : MonoBehaviour
     private void UpdatePhantomCues(float t, float fatigue)
     {
         if (fatigue < warningStart || fatigue >= maxFatigue) return;
+        if (CoffeeMachine.IsBrewingNoiseActive) return;
         if (phantomAudioSource == null || phantomCues == null || phantomCues.Length == 0) return;
 
         nextPhantomTimer -= Time.deltaTime * Mathf.Lerp(0.8f, 1.6f, t);
