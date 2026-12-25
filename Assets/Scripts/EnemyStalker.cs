@@ -17,6 +17,7 @@ public class EnemyStalker : MonoBehaviour
     private NavMeshAgent agent;
     private bool hasWarned = false;
     private bool hasBreached = false;
+    private bool hasCaughtPlayer = false;
 
     void Start()
     {
@@ -40,7 +41,7 @@ public class EnemyStalker : MonoBehaviour
 
     void Update()
     {
-        if (playerFatigue == null || playerTransform == null) return;
+        if (hasCaughtPlayer || playerFatigue == null || playerTransform == null) return;
 
         // 1. Warning phase outside the door (can still be prevented with coffee)
         if (!hasBreached)
@@ -82,6 +83,7 @@ public class EnemyStalker : MonoBehaviour
 
     void CatchPlayer()
     {
+        hasCaughtPlayer = true;
         Debug.Log("GAME OVER: Caught by the intruder!");
         // Disable agent so it stops pushing the player
         agent.isStopped = true;
